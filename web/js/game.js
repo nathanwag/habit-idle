@@ -107,7 +107,8 @@ function attacks(squad, xs, bottom, slot, enc, front, crits) {
       data-slot="${j}" data-crit="${b.crit}" data-dmg="${Math.round(b.dmg)}" data-crit-dmg="${Math.round(b.critDmg)}"><b>-${Math.round(crit ? b.critDmg : b.dmg)}</b><i>CRÍTICO</i></span>`;
   });
   const fx = squad.indexOf(front);
-  const counter = enc.enemyHit
+  // Revide abaixo de 1 (herói com muita DEF) não vira número: "-0" confunde.
+  const counter = Math.round(enc.enemyHit ?? 0) >= 1
     ? html`<span class="dmg counter" style="left:${xs[fx] + 8}px;bottom:${bottom + 96}px"><b>-${Math.round(enc.enemyHit)}</b></span>`
     : '';
   return html`${out}${counter}`;
