@@ -164,25 +164,70 @@ a.row:hover{background:var(--surface2);color:var(--text)}
 .lock b{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--bg);border:2px solid var(--line2);padding:0 6px;font:500 11px 'Pixelify Sans',monospace;color:var(--muted)}
 
 /* ---- Cena do andar (o estado real vem do servidor) ----
-   Caminhando: fundo rolando e heróis correndo. Lutando: o inimigo parado de
-   frente, o herói da frente avança e bate num ciclo de 1,6 s. */
+   Caminhando: fundo rolando e heróis correndo, cada um com a arma da classe.
+   Lutando: ciclo de 2,4 s em que cada herói vivo tem uma vez (s0, s1, s2:
+   golpes a 25%, 58% e 85%). Corpo a corpo avança e corta, Lyra atira, Oren
+   lança magia; o inimigo pisca e recua a cada golpe e revida no da frente a
+   43%. Os efeitos de uma vez têm o golpe a 25% e são atrasados por --d. */
 .fh{position:absolute;width:48px;height:84px;z-index:1}
-.fh .life{position:absolute;left:8px;top:-10px;width:32px;height:5px;background:var(--bg);border:1px solid var(--bg)}
+.fh .life{position:absolute;left:8px;top:-10px;width:32px;height:5px;background:var(--bg);border:1px solid var(--bg);z-index:3}
 .fh .life span{display:block;height:100%;background:var(--good)}
 .fh .life.low span{background:var(--bad)}
-.fh.atk{animation:atk 1.6s infinite}
-@keyframes atk{0%,40%,60%,100%{transform:translateX(0)}50%{transform:translateX(18px)}}
+.s0{--d:0s}.s1{--d:.792s}.s2{--d:1.44s}
+.wp{position:absolute;z-index:2;image-rendering:pixelated;background:no-repeat 0 0/100% 100%;transform-origin:50% 92%}
+.w-kael{width:30px;height:87px;left:24px;bottom:16px;background-image:url(../assets/sprites/w-kael.png);transform:rotate(25deg)}
+.w-brom{width:30px;height:72px;left:24px;bottom:10px;background-image:url(../assets/sprites/w-brom.png);transform:rotate(25deg)}
+.w-rasko{width:18px;height:87px;left:28px;bottom:14px;background-image:url(../assets/sprites/w-rasko.png);transform:rotate(25deg)}
+.w-oren{width:24px;height:90px;left:30px;bottom:0;background-image:url(../assets/sprites/w-oren.png);transform-origin:50% 90%;transform:rotate(-6deg)}
+.w-lyra{width:42px;height:78px;left:22px;bottom:2px;background-image:url(../assets/sprites/w-lyra.png)}
+.fh.melee{animation:lunge 2.4s var(--d) infinite}
+@keyframes lunge{0%,15%,37%,100%{transform:translateX(0)}25%{transform:translateX(var(--dash))}}
+.fh.melee .wp{animation:swing 2.4s var(--d) infinite}
+@keyframes swing{0%,11%{transform:rotate(25deg)}18%{transform:rotate(-40deg)}25%{transform:rotate(115deg)}32%{transform:rotate(100deg)}45%,100%{transform:rotate(25deg)}}
+.fh.ranged .w-lyra{animation:draw 2.4s var(--d) infinite}
+@keyframes draw{0%,5%,16%,100%{transform:translateX(0)}13%{transform:translateX(-4px)}}
+.fh.ranged .w-oren{animation:cast 2.4s var(--d) infinite}
+@keyframes cast{0%,8%,28%,100%{transform:rotate(-6deg);filter:none}12%,18%{transform:rotate(18deg);filter:drop-shadow(0 0 6px var(--warn))}}
+.fh.front .spr{animation:i3 1s steps(4) infinite,hurt 2.4s infinite}
+@keyframes hurt{0%,41%,47%,100%{filter:none}43%{filter:brightness(1.6) sepia(1) saturate(6) hue-rotate(-30deg)}}
+.arw{position:absolute;z-index:3;width:42px;height:14px;opacity:0;animation:fly 2.4s var(--d) infinite}
+.arw i{position:absolute;left:14px;top:-14px;width:14px;height:42px;background:url(../assets/sprites/arrow.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;transform:rotate(90deg)}
+@keyframes fly{0%,14%{opacity:0;transform:translateX(0)}15%{opacity:1;transform:translateX(0)}24%{opacity:1;transform:translateX(var(--fly))}25%,100%{opacity:0;transform:translateX(var(--fly))}}
+.orb{position:absolute;z-index:3;width:12px;height:12px;background:#ffe3a0;box-shadow:0 0 0 3px var(--warn),0 0 0 6px var(--bad),0 0 18px 6px rgba(207,87,60,.7);opacity:0;animation:orb 2.4s var(--d) infinite}
+@keyframes orb{0%,14%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1;transform:translate(0,0) scale(.6)}24%{opacity:1;transform:translate(var(--ox),var(--oy)) scale(1)}25%,100%{opacity:0;transform:translate(var(--ox),var(--oy))}}
+.slash{position:absolute;z-index:3;width:64px;height:64px;border-radius:50%;border-right:5px solid #fff;border-top:2px solid rgba(255,255,255,.6);opacity:0;animation:slash 2.4s var(--d) infinite}
+@keyframes slash{0%,23%{opacity:0;transform:rotate(-20deg) scale(.6)}25%{opacity:1;transform:rotate(10deg) scale(1)}31%,100%{opacity:0;transform:rotate(30deg) scale(1.25)}}
+.burst{position:absolute;z-index:3;width:8px;height:8px;background:#ffe3a0;opacity:0;box-shadow:-18px -14px 0 var(--warn),20px -10px 0 var(--bad),-14px 16px 0 var(--bad),16px 18px 0 var(--warn),0 -24px 0 #ffe3a0,0 24px 0 var(--warn),-26px 2px 0 #ffe3a0,26px 0 0 #ffe3a0;animation:burst 2.4s var(--d) infinite}
+@keyframes burst{0%,24%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(.6)}33%,100%{opacity:0;transform:scale(1.8)}}
+/* Tremor do crítico: um por vez, com força --a (0 ou 1, trocada pelo JS). */
+.shk{position:absolute;inset:0;pointer-events:none;animation:shake 2.4s var(--d) infinite}
+@keyframes shake{0%,24%,34%,100%{transform:none}26%{transform:translate(calc(var(--a,0)*-5px),calc(var(--a,0)*3px))}28%{transform:translate(calc(var(--a,0)*5px),calc(var(--a,0)*-3px))}30%{transform:translate(calc(var(--a,0)*-3px),calc(var(--a,0)*-2px))}32%{transform:translate(calc(var(--a,0)*3px),calc(var(--a,0)*2px))}}
 .foe{position:absolute;width:96px;height:108px;z-index:1}
-.foe .fb{position:absolute;inset:0;background:url(../assets/sprites/zombie.png) no-repeat;background-size:768px 108px;image-rendering:pixelated;transform:scaleX(-1);animation:zidle .9s steps(4) infinite,flash 1.6s infinite}
+.foe .fb{position:absolute;inset:0;background:url(../assets/sprites/zombie.png) no-repeat;background-size:768px 108px;image-rendering:pixelated;transform:scaleX(-1);animation:zidle .9s steps(4) infinite}
 @keyframes zidle{from{background-position:-384px 0}to{background-position:-768px 0}}
-@keyframes flash{0%,48%,58%,100%{filter:none}52%{filter:brightness(3)}}
+/* n1–n3: quantos heróis batem; o inimigo pisca e recua em cada golpe e avança no revide. */
+.foe.n1 .fb{animation:zidle .9s steps(4) infinite,flash1 2.4s infinite}
+.foe.n2 .fb{animation:zidle .9s steps(4) infinite,flash2 2.4s infinite}
+.foe.n3 .fb{animation:zidle .9s steps(4) infinite,flash3 2.4s infinite}
+@keyframes flash1{0%,24%,29%,100%{filter:none}25%{filter:brightness(4) saturate(0)}}
+@keyframes flash2{0%,24%,29%,57%,62%,100%{filter:none}25%,58%{filter:brightness(4) saturate(0)}}
+@keyframes flash3{0%,24%,29%,57%,62%,84%,90%,100%{filter:none}25%,58%,85%{filter:brightness(4) saturate(0)}}
+.foe.n1{animation:kb1 2.4s infinite}.foe.n2{animation:kb2 2.4s infinite}.foe.n3{animation:kb3 2.4s infinite}
+@keyframes kb1{0%,24%,31%,38%,47%,100%{transform:translateX(0)}26%{transform:translateX(10px)}43%{transform:translateX(-22px)}}
+@keyframes kb2{0%,24%,31%,38%,47%,57%,63%,100%{transform:translateX(0)}26%,59%{transform:translateX(10px)}43%{transform:translateX(-22px)}}
+@keyframes kb3{0%,24%,31%,38%,47%,57%,63%,84%,91%,100%{transform:translateX(0)}26%,59%,86%{transform:translateX(10px)}43%{transform:translateX(-22px)}}
 .foe .hpb{position:absolute;left:16px;top:-12px;width:64px;height:6px;background:var(--bg);border:2px solid var(--bg)}
 .foe .hpb span{display:block;height:100%;background:var(--bad)}
-.dmg{position:absolute;z-index:2;font-family:'Pixelify Sans',monospace;font-size:20px;text-shadow:2px 2px 0 var(--bg);opacity:0;animation:pop 1.6s infinite}
-@keyframes pop{0%,50%{opacity:0;transform:translateY(0)}52%{opacity:1}90%,100%{opacity:0;transform:translateY(-24px)}}
+.dmg{position:absolute;z-index:4;font-family:'Pixelify Sans',monospace;font-size:20px;color:var(--text);white-space:nowrap;text-shadow:2px 2px 0 var(--bg);opacity:0;animation:pop 2.4s var(--d) infinite}
+.dmg b{font-weight:500}
+.dmg i{display:none;font-style:normal;font-size:12px;letter-spacing:1px;margin-left:4px}
+.dmg.crit{font-size:30px;color:var(--sor)}
+.dmg.crit i{display:inline}
+.dmg.counter{color:var(--bad);--d:.432s}
+@keyframes pop{0%,24%{opacity:0;transform:translateY(0)}25%{opacity:1;transform:translateY(0)}55%,100%{opacity:0;transform:translateY(-28px)}}
 .state-tag{position:absolute;right:14px;bottom:10px;z-index:2;font-family:'Pixelify Sans',monospace;font-size:12px;color:var(--muted);background:rgba(9,10,20,.7);padding:2px 8px}
 .foes{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:6px}
 .foes i{height:8px;background:var(--line)}
 .foes .done{background:var(--accent)}
 .foes .now{background:var(--bad)}
-@media (prefers-reduced-motion:reduce){.scn.go,.fh,.fh *,.foe .fb,.dmg{animation:none!important}.dmg{opacity:0}}
+@media (prefers-reduced-motion:reduce){.scn.go,.fh,.fh *,.foe,.foe .fb,.shk,.arw,.orb,.slash,.burst,.dmg{animation:none!important}.arw,.orb,.slash,.burst,.dmg{opacity:0}}

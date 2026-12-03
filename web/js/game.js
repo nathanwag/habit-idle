@@ -53,17 +53,24 @@ export function battleScene(g, exploring, { height = 270, bottom = 52, top = '' 
     return html`<span class="life ${pct < 30 ? 'low' : ''}" aria-hidden="true"><span style="width:${pct}%"></span></span>`;
   };
   const tag = { walk: 'caminhando', fight: `inimigo ${enc.enemy}/${enc.of}`, rest: 'descansando', stop: 'sem fôlego' }[phase];
+  const fighting = phase === 'fight' && enc.blows;
+  // Na luta, cada herói vivo tem uma vez (s0, s1, s2) no ciclo de 2,4 s.
+  const slot = {};
+  squad.filter((h) => lifePct(h) > 0).forEach((h, j) => { slot[h.id] = j; });
+  const front = squad.find((h) => lifePct(h) > 0);
   const heroes = squad.map((h, i) => {
+    const x = xs[i];
+    const y = bottom + (i === 1 ? -8 : 0);
     const down = lifePct(h) <= 0;
     const mode = phase === 'walk' ? 'run' : 'idle';
-    return html`<div class="fh ${phase === 'fight' && i === 0 && !down ? 'atk' : ''}" style="left:${xs[i]}px;bottom:${bottom + (i === 1 ? -8 : 0)}px;${down ? 'opacity:.35;filter:grayscale(1)' : ''}">
-      ${phase === 'stop' ? '' : lifeBar(h)}${sprite(h.id, 'x3', mode)}</div>`;
+    const atk = fighting && !down ? `atk s${slot[h.id]} ${MELEE.has(h.id) ? 'melee' : 'ranged'}` : '';
+    return html`<div class="fh ${atk} ${fighting && h === front ? 'front' : ''}" style="left:${x}px;bottom:${y}px;--dash:${FOE_X - 40 - x}px;${down ? 'opacity:.35;filter:grayscale(1)' : ''}">
+      ${phase === 'stop' ? '' : lifeBar(h)}${sprite(h.id, 'x3', mode)}<span class="wp w-${h.id}" aria-hidden="true"></span></div>`;
   });
-  const k = 1 - g.fatigue / 100;
-  const front = squad.find((h) => lifePct(h) > 0) ?? squad[0];
-  const foe = phase === 'fight' ? html`<div class="foe" style="left:186px;bottom:${bottom - 10}px">
-      <div class="hpb"><span style="width:${Math.max(0, Math.round(100 * enc.enemyLife / enc.enemyMax))}%"></span></div><div class="fb"></div></div>
-    <span class="dmg" style="left:220px;bottom:${bottom + 80}px">-${Math.round(4 * front.points[0] * k)}</span>` : '';
+  const foe = phase === 'fight' ? html`<div class="foe ${fighting ? `n${Object.keys(slot).length}` : ''}" style="left:${FOE_X}px;bottom:${bottom - 10}px">
+      <div class="hpb"><span style="width:${Math.max(0, Math.round(100 * enc.enemyLife / enc.enemyMax))}%"></span></div><div class="fb"></div></div>` : '';
+  const crits = [0, 0, 0];
+  const fx = fighting ? attacks(squad, xs, bottom, slot, enc, front, crits) : '';
   const label = {
     walk: 'O esquadrão caminha pelo andar',
     fight: `O esquadrão luta contra o inimigo ${enc.enemy} de ${enc.of}`,
@@ -73,7 +80,49 @@ export function battleScene(g, exploring, { height = 270, bottom = 52, top = '' 
   const zz = phase === 'rest' || phase === 'stop'
     ? html`<span class="zz" style="left:${xs[0] + 30}px;bottom:${bottom + 80}px">z</span><span class="zz" style="left:${xs[0] + 50}px;bottom:${bottom + 90}px;animation-delay:1.2s">z</span>`
     : '';
+  // k0–k2: um tremor por vez, ligado (--a: 1) só quando o golpe daquela vez é crítico.
   return html`<div class="scn ${phase === 'walk' ? 'go' : phase === 'fight' ? '' : 'rest'}" role="img" aria-label="${label}" style="height:${height}px">${top}
-    ${heroes}${foe}${zz}<span class="state-tag">${tag}</span>
+    <div class="shk s0" style="--a:${crits[0]}"><div class="shk s1" style="--a:${crits[1]}"><div class="shk s2" style="--a:${crits[2]}">${heroes}${foe}${fx}</div></div></div>${zz}<span class="state-tag">${tag}</span>
   </div>`;
 }
+
+const MELEE = new Set(['kael', 'brom', 'rasko']);
+const FOE_X = 186;
+
+// Golpes da luta: corpo a corpo corta (rastro no inimigo), Lyra atira flecha,
+// Oren lança magia (estouro). Os números vêm do motor (enc.blows).
+function attacks(squad, xs, bottom, slot, enc, front, crits) {
+  const out = squad.filter((h) => h.id in slot).map((h) => {
+    const j = slot[h.id];
+    const x = xs[squad.indexOf(h)];
+    const b = enc.blows[h.id];
+    const crit = Math.random() < b.crit;
+    crits[j] = crit ? 1 : 0;
+    const shot = {
+      lyra: html`<span class="arw s${j}" style="left:${x + 38}px;bottom:${bottom + 40}px;--fly:${150 - x}px"><i></i></span>`,
+      oren: html`<span class="orb s${j}" style="left:${x + 38}px;bottom:${bottom + 80}px;--ox:${190 - x}px;--oy:40px"></span>
+        <span class="burst s${j}" style="left:${FOE_X + 46}px;bottom:${bottom + 44}px"></span>`,
+    }[h.id] ?? html`<span class="slash s${j}" style="left:${FOE_X + 10}px;bottom:${bottom + 10}px"></span>`;
+    return html`${shot}<span class="dmg s${j} ${crit ? 'crit' : ''}" style="left:${FOE_X + 28 + 14 * j}px;bottom:${bottom + 112 + 12 * (j % 2)}px"
+      data-slot="${j}" data-crit="${b.crit}" data-dmg="${Math.round(b.dmg)}" data-crit-dmg="${Math.round(b.critDmg)}"><b>-${Math.round(crit ? b.critDmg : b.dmg)}</b><i>CRÍTICO</i></span>`;
+  });
+  const fx = squad.indexOf(front);
+  const counter = enc.enemyHit
+    ? html`<span class="dmg counter" style="left:${xs[fx] + 8}px;bottom:${bottom + 96}px"><b>-${Math.round(enc.enemyHit)}</b></span>`
+    : '';
+  return html`${out}${counter}`;
+}
+
+// O crítico na cena é sorteado a cada golpe com a chance do motor; só enfeite,
+// não mexe no resultado da luta.
+function rollCrit(dmg) {
+  const crit = Math.random() < Number(dmg.dataset.crit);
+  dmg.classList.toggle('crit', crit);
+  dmg.querySelector('b').textContent = `-${crit ? dmg.dataset.critDmg : dmg.dataset.dmg}`;
+  dmg.closest('.scn')?.querySelector(`.shk.s${dmg.dataset.slot}`)?.style.setProperty('--a', crit ? 1 : 0);
+}
+
+document.addEventListener('animationiteration', (e) => {
+  if (e.target.matches?.('.dmg[data-crit]')) rollCrit(e.target);
+});
+

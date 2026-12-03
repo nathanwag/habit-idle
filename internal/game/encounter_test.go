@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math"
 	"testing"
 	"time"
 )
@@ -72,5 +73,30 @@ func TestEsquadraoQueMorreVoltaAoPrimeiroInimigoDoAndar(t *testing.T) {
 	}
 	if !died || st.Floor != 1 || st.Enc.Enemy != 1 {
 		t.Fatalf("morreu %v, andar %d, %+v", died, st.Floor, st.Enc)
+	}
+}
+
+func TestNaLutaOEstadoTrazOGolpeDeCadaHeroiEORevide(t *testing.T) {
+	fight := func(hero string) *State {
+		return Play(PlayInput{Cal: cal, Events: startWith(hero), Segments: explore("2026-11-19 09:00", 6*time.Minute), Now: at("2026-11-19 10:00")})
+	}
+	near := func(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
+
+	oren := fight("oren")
+	// Oren nível 1: ATK 10 → 40 de dano (crítico 80); VEL 4 → 0,6 golpe/s; SORTE 4 → 4%.
+	b, ok := oren.Enc.Blows["oren"]
+	if !ok || !near(b.Dmg, 40) || !near(b.CritDmg, 80) || !near(b.Speed, 0.6) || !near(b.Crit, 0.04) {
+		t.Fatalf("golpe do Oren: %+v (%v)", b, ok)
+	}
+
+	// DEF 10 do Kael reduz 20%; DEF 4 do Oren, 4/44.
+	kael := fight("kael")
+	if oren.Enc.EnemyHit <= 0 || !near(kael.Enc.EnemyHit/oren.Enc.EnemyHit, 0.88) {
+		t.Fatalf("revide: Kael %v, Oren %v", kael.Enc.EnemyHit, oren.Enc.EnemyHit)
+	}
+
+	walking := Play(PlayInput{Cal: cal, Events: startWith("oren"), Segments: explore("2026-11-19 09:00", 4*time.Minute), Now: at("2026-11-19 10:00")})
+	if len(walking.Enc.Blows) != 0 || walking.Enc.EnemyHit != 0 {
+		t.Fatalf("caminhando não tem golpe: %+v", walking.Enc)
 	}
 }

@@ -213,6 +213,14 @@ func EnemyOf(n int) Enemy {
 	return Enemy{Life: dps * FightSecs, Hit: hit}
 }
 
+// Blow: o golpe de um herói na luta atual.
+type Blow struct {
+	Dmg     float64 `json:"dmg"`
+	CritDmg float64 `json:"critDmg"`
+	Crit    float64 `json:"crit"`  // chance
+	Speed   float64 `json:"speed"` // golpes/s
+}
+
 // Encounter: onde o esquadrão está dentro do andar.
 type Encounter struct {
 	Enemy     int                `json:"enemy"` // 1 a EnemiesPerFloor
@@ -222,6 +230,9 @@ type Encounter struct {
 	EnemyMax  float64            `json:"enemyMax"`
 	Life      map[string]float64 `json:"life"` // vida atual de cada herói
 	MaxLife   map[string]float64 `json:"maxLife"`
+	// Só na luta, para a cena mostrar os números de verdade.
+	Blows    map[string]Blow `json:"blows,omitempty"`
+	EnemyHit float64         `json:"enemyHit,omitempty"` // no primeiro herói vivo, já com a DEF dele
 
 	left float64 // minutos que faltam da caminhada ou do descanso
 	acc  map[string]float64
@@ -628,5 +639,24 @@ func (s *State) finish() {
 				s.Enc.Life[h.ID] = fs[i].Life
 			}
 		}
+	}
+	if s.Enc.Phase == "fight" {
+		s.describeFight()
+	}
+}
+
+func (s *State) describeFight() {
+	fs := s.fightFighters(s.in.Now)
+	s.Enc.Blows = map[string]Blow{}
+	target := -1
+	for i, h := range s.squad() {
+		f := fs[i]
+		s.Enc.Blows[h.ID] = Blow{Dmg: f.Damage, CritDmg: f.Damage * CritMult, Crit: f.Crit, Speed: f.Speed}
+		if target < 0 && s.Enc.Life[h.ID] > 0 {
+			target = i
+		}
+	}
+	if target >= 0 {
+		s.Enc.EnemyHit = s.Enc.hit * (1 - fs[target].Reduction)
 	}
 }
