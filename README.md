@@ -20,11 +20,11 @@
 <table align="center">
   <tr>
     <td align="center">
-      <img src="docs/screenshots/hoje.png" width="200" alt="Tela Hoje: o cavaleiro caminhando no andar 9, 3h59 de fôlego e as missões do dia marcadas">
+      <img src="docs/screenshots/hoje.png" width="200" alt="Tela Hoje: o cavaleiro corta o zumbi com a espada enquanto a elfa espera com o arco, 6h55 de fôlego e as missões do dia marcadas">
       <br><sub><b>Hoje</b></sub>
     </td>
     <td align="center">
-      <img src="docs/screenshots/torre.png" width="200" alt="Torre: andar atual, progresso dos inimigos do andar, chefe do andar 10 e o registro do que aconteceu">
+      <img src="docs/screenshots/torre.png" width="200" alt="Torre: a flecha da elfa voando até o zumbi, o andar atual, o progresso dos inimigos e o registro do que aconteceu">
       <br><sub><b>Torre</b></sub>
     </td>
     <td align="center">
@@ -55,8 +55,10 @@ XP e itens. Parou de cumprir, o esquadrão para junto.
 - **Cansaço:** dia sem nenhum check deixa o esquadrão mais fraco; dia completo
   zera.
 - **A torre de verdade.** Cada andar é uma sequência de inimigos com luta
-  segundo a segundo e barras de vida reais. A cada 10 andares tem um chefe; vencer
-  libera um herói novo.
+  segundo a segundo e barras de vida reais. Na tela, cada herói ataca do seu
+  jeito (espada, martelo e katana cortam, a elfa atira flechas, o mago lança
+  magia), com o dano de verdade de cada golpe, revide do inimigo e crítico.
+  A cada 10 andares tem um chefe; vencer libera um herói novo.
 - **Cinco heróis** (mago, cavaleiro, anão, homem-lagarto e elfa), esquadrão de
   até três, status para melhorar com moedas e equipamento de quatro raridades
   para equipar, vender ou refinar.
