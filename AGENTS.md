@@ -12,8 +12,7 @@ no binário, no serviço e no repo o nome continua `habit-idle`.
 As regras do jogo estão em **`docs/regras.md`**, e os números delas em
 `internal/game/balance.go`. Mudou um, muda o outro no mesmo commit.
 
-O visual é o "L1 Apollo" do canvas de design (telas `M-*`):
-https://claude.ai/artifact/EMqnb19jYs5aef2X51kq2f
+Direção, tema e decisões visuais em `docs/VISUAL.md`: leia antes de mexer na interface.
 
 ## Stack
 
